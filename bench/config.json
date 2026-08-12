@@ -1,0 +1,38 @@
+{
+  "connections": 256,
+  "duration": "30s",
+  "warmup_duration": "5s",
+  "repetitions": 3,
+  "request_timeout": "10s",
+  "health_timeout_seconds": 30,
+  "server_cpus": "0-1",
+  "loadgen_cpus": "2-3",
+  "loadgen_network_mode": "bridge",
+  "memory_limit": "2g",
+  "loadgen_image": "ghcr.io/hatoo/oha:1.15.0",
+  "service_images": {
+    "go": "ecosystem-http-bench/go:local",
+    "rust": "ecosystem-http-bench/rust:local",
+    "elixir": "ecosystem-http-bench/elixir:local"
+  },
+  "scenarios": [
+    {
+      "name": "empty",
+      "workload": "empty",
+      "wait_ms": 0,
+      "hash_iterations": 1
+    },
+    {
+      "name": "wait-10ms",
+      "workload": "wait",
+      "wait_ms": 10,
+      "hash_iterations": 1
+    },
+    {
+      "name": "hash-1000",
+      "workload": "hash",
+      "wait_ms": 0,
+      "hash_iterations": 1000
+    }
+  ]
+}

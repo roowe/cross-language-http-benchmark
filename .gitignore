@@ -1,0 +1,8 @@
+results/*/
+.plan-file/
+.cache/
+__pycache__/
+*.py[cod]
+services/elixir/_build/
+services/elixir/deps/
+services/rust/target/
