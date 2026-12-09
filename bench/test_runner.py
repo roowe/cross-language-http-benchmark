@@ -1,12 +1,23 @@
 import sys
 import unittest
+from email.message import Message
 from subprocess import CompletedProcess
 from unittest.mock import patch
 
-from bench.runner import aggregate_rows, command, parse_bytes, result_row, run_oha
+from bench.runner import aggregate_rows, assert_response, command, parse_bytes, result_row, run_oha
 
 
 class RunnerTest(unittest.TestCase):
+    def test_assert_response_accepts_optional_content_type_whitespace(self) -> None:
+        for value in ("text/plain; charset=utf-8", "text/plain;charset=utf-8"):
+            with self.subTest(value=value), patch("bench.runner.urllib.request.urlopen") as urlopen:
+                response = urlopen.return_value.__enter__.return_value
+                response.status = 200
+                response.headers = Message()
+                response.headers["Content-Type"] = value
+                response.read.return_value = b"ok\n"
+                assert_response("http://localhost/health", "ok\n")
+
     def test_command_reports_failure_without_captured_output(self) -> None:
         with self.assertRaisesRegex(RuntimeError, r"command failed \(7\)"):
             command([sys.executable, "-c", "raise SystemExit(7)"], capture=False)

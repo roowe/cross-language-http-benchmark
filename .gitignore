@@ -6,3 +6,6 @@ __pycache__/
 services/elixir/_build/
 services/elixir/deps/
 services/rust/target/
+services/kotlin/.gradle/
+services/kotlin/.kotlin/
+services/kotlin/build/

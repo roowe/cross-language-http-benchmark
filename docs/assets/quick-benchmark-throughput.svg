@@ -1,52 +1,65 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="780" viewBox="0 0 1120 780" role="img" aria-labelledby="title description">
-  <title id="title">快速验证：Rust 在 empty 和 hash 场景领先</title>
-  <desc id="description">2 CPU 快速验证中，Rust 在 empty 和 hash-1000 场景吞吐量最高，wait-10ms 场景三种语言接近。每个场景使用独立的从零开始刻度。</desc>
-  <rect width="1120" height="780" fill="#ffffff"/>
-  <g font-family="Inter, system-ui, -apple-system, 'Segoe UI', sans-serif" fill="#0f172a">
-    <text x="56" y="52" font-size="30" font-weight="700">快速验证：Rust 在 empty / hash 场景领先</text>
-    <text x="56" y="84" font-size="15" fill="#64748b">2 CPU · 32 并发 · 3 秒 · 1 次重复 · 吞吐量 requests/s</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="832" viewBox="0 0 1120 832" role="img" aria-labelledby="title description">
+  <title id="title">四套技术栈的快速验证吞吐量</title>
+  <desc id="description">2026-12-09 快速验证，比较 Go、Rust、Elixir、Kotlin/JVM 在 empty、wait-10ms 和 hash-1000 下的每秒请求数。每个场景使用独立的零起点刻度。</desc>
+  <rect width="1120" height="832" fill="#ffffff"/>
+  <g font-family="Inter, system-ui, -apple-system, Segoe UI, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#0f172a">
+    <text x="48" y="52" font-size="32" font-weight="700">四栈快速验证吞吐量</text>
+    <text x="48" y="88" font-size="17" fill="#475569">2026-12-09 · 32 并发 · 服务与压测器各 1 核 · 测量 3 秒 · 单轮</text>
 
-    <rect x="40" y="112" width="1040" height="174" rx="14" fill="#f8fafc"/>
-    <text x="60" y="143" font-size="18" font-weight="650">empty</text>
-    <text x="1048" y="143" font-size="13" text-anchor="end" fill="#64748b">独立刻度：0–110k</text>
-    <text x="60" y="181" font-size="14" fill="#334155">Rust</text>
-    <rect x="150" y="163" width="747" height="24" rx="5" fill="#2563eb"/>
-    <text x="909" y="181" font-size="14" font-weight="650">108,138</text>
-    <text x="60" y="221" font-size="14" fill="#334155">Go</text>
-    <rect x="150" y="203" width="484" height="24" rx="5" fill="#94a3b8"/>
-    <text x="646" y="221" font-size="14" font-weight="650">69,992</text>
-    <text x="60" y="261" font-size="14" fill="#334155">Elixir</text>
-    <rect x="150" y="243" width="159" height="24" rx="5" fill="#cbd5e1"/>
-    <text x="321" y="261" font-size="14" font-weight="650">22,963</text>
+    <g data-scenario="empty">
+      <rect x="40" y="116" width="1040" height="208" rx="14" fill="#f8fafc"/>
+      <text x="60" y="149" font-size="21" font-weight="700">empty</text>
+      <text x="1056" y="149" font-size="15" text-anchor="end" fill="#475569">0–320,000 req/s</text>
+      <text x="60" y="184" font-size="16" fill="#334155">Rust</text>
+      <rect x="192" y="166" width="754.05" height="24" rx="4" fill="#2563eb"/>
+      <text x="958.05" y="184" font-size="16" font-weight="650">309,354</text>
+      <text x="60" y="221" font-size="16" fill="#334155">Go</text>
+      <rect x="192" y="203" width="443.27" height="24" rx="4" fill="#94a3b8"/>
+      <text x="647.27" y="221" font-size="16" font-weight="650">181,855</text>
+      <text x="60" y="258" font-size="16" fill="#334155">Elixir</text>
+      <rect x="192" y="240" width="88.75" height="24" rx="4" fill="#94a3b8"/>
+      <text x="292.75" y="258" font-size="16" font-weight="650">36,408</text>
+      <text x="60" y="295" font-size="16" fill="#334155">Kotlin/JVM</text>
+      <rect x="192" y="277" width="69.40" height="24" rx="4" fill="#94a3b8"/>
+      <text x="273.40" y="295" font-size="16" font-weight="650">28,471</text>
+    </g>
 
-    <rect x="40" y="304" width="1040" height="174" rx="14" fill="#f8fafc"/>
-    <text x="60" y="335" font-size="18" font-weight="650">wait-10ms</text>
-    <text x="1048" y="335" font-size="13" text-anchor="end" fill="#64748b">独立刻度：0–3.1k</text>
-    <text x="60" y="373" font-size="14" fill="#334155">Go</text>
-    <rect x="150" y="355" width="732" height="24" rx="5" fill="#2563eb"/>
-    <text x="894" y="373" font-size="14" font-weight="650">2,985</text>
-    <text x="60" y="413" font-size="14" fill="#334155">Elixir</text>
-    <rect x="150" y="395" width="705" height="24" rx="5" fill="#94a3b8"/>
-    <text x="867" y="413" font-size="14" font-weight="650">2,876</text>
-    <text x="60" y="453" font-size="14" fill="#334155">Rust</text>
-    <rect x="150" y="435" width="689" height="24" rx="5" fill="#cbd5e1"/>
-    <text x="851" y="453" font-size="14" font-weight="650">2,809</text>
+    <g data-scenario="wait-10ms">
+      <rect x="40" y="340" width="1040" height="208" rx="14" fill="#f8fafc"/>
+      <text x="60" y="373" font-size="21" font-weight="700">wait-10ms</text>
+      <text x="1056" y="373" font-size="15" text-anchor="end" fill="#475569">0–3,000 req/s</text>
+      <text x="60" y="408" font-size="16" fill="#334155">Kotlin/JVM</text>
+      <rect x="192" y="390" width="732.81" height="24" rx="4" fill="#2563eb"/>
+      <text x="936.81" y="408" font-size="16" font-weight="650">2,819</text>
+      <text x="60" y="445" font-size="16" fill="#334155">Go</text>
+      <rect x="192" y="427" width="696.72" height="24" rx="4" fill="#94a3b8"/>
+      <text x="900.72" y="445" font-size="16" font-weight="650">2,680</text>
+      <text x="60" y="482" font-size="16" fill="#334155">Rust</text>
+      <rect x="192" y="464" width="655.60" height="24" rx="4" fill="#94a3b8"/>
+      <text x="859.60" y="482" font-size="16" font-weight="650">2,522</text>
+      <text x="60" y="519" font-size="16" fill="#334155">Elixir</text>
+      <rect x="192" y="501" width="622.27" height="24" rx="4" fill="#94a3b8"/>
+      <text x="826.27" y="519" font-size="16" font-weight="650">2,393</text>
+    </g>
 
-    <rect x="40" y="496" width="1040" height="174" rx="14" fill="#f8fafc"/>
-    <text x="60" y="527" font-size="18" font-weight="650">hash-1000</text>
-    <text x="1048" y="527" font-size="13" text-anchor="end" fill="#64748b">独立刻度：0–17k</text>
-    <text x="60" y="565" font-size="14" fill="#334155">Rust</text>
-    <rect x="150" y="547" width="751" height="24" rx="5" fill="#2563eb"/>
-    <text x="913" y="565" font-size="14" font-weight="650">16,791</text>
-    <text x="60" y="605" font-size="14" fill="#334155">Go</text>
-    <rect x="150" y="587" width="495" height="24" rx="5" fill="#94a3b8"/>
-    <text x="657" y="605" font-size="14" font-weight="650">11,071</text>
-    <text x="60" y="645" font-size="14" fill="#334155">Elixir</text>
-    <rect x="150" y="627" width="191" height="24" rx="5" fill="#cbd5e1"/>
-    <text x="353" y="645" font-size="14" font-weight="650">4,261</text>
+    <g data-scenario="hash-1000">
+      <rect x="40" y="564" width="1040" height="208" rx="14" fill="#f8fafc"/>
+      <text x="60" y="597" font-size="21" font-weight="700">hash-1000</text>
+      <text x="1056" y="597" font-size="15" text-anchor="end" fill="#475569">0–28,000 req/s</text>
+      <text x="60" y="632" font-size="16" fill="#334155">Rust</text>
+      <rect x="192" y="614" width="729.02" height="24" rx="4" fill="#2563eb"/>
+      <text x="933.02" y="632" font-size="16" font-weight="650">26,170</text>
+      <text x="60" y="669" font-size="16" fill="#334155">Go</text>
+      <rect x="192" y="651" width="537.25" height="24" rx="4" fill="#94a3b8"/>
+      <text x="741.25" y="669" font-size="16" font-weight="650">19,286</text>
+      <text x="60" y="706" font-size="16" fill="#334155">Kotlin/JVM</text>
+      <rect x="192" y="688" width="306.02" height="24" rx="4" fill="#94a3b8"/>
+      <text x="510.02" y="706" font-size="16" font-weight="650">10,985</text>
+      <text x="60" y="743" font-size="16" fill="#334155">Elixir</text>
+      <rect x="192" y="725" width="190.29" height="24" rx="4" fill="#94a3b8"/>
+      <text x="394.29" y="743" font-size="16" font-weight="650">6,831</text>
+    </g>
 
-    <circle cx="62" cy="710" r="5" fill="#2563eb"/>
-    <text x="76" y="715" font-size="14" fill="#334155">蓝色仅突出每个场景的最高吞吐量；不同场景不可按条形长度横向比较。</text>
-    <text x="56" y="748" font-size="13" fill="#64748b">快速配置共享服务网络命名空间，仅验证构建、请求、采样和汇总链路，不代表正式基准成绩。</text>
+    <text x="48" y="810" font-size="15" fill="#475569">蓝色标出各场景的最高吞吐量。各场景使用独立的零起点刻度。</text>
   </g>
 </svg>

@@ -1,14 +1,13 @@
-# Elixir × Rust × Go HTTP Benchmark
+# Elixir × Rust × Go × Kotlin HTTP Benchmark
 
-这个项目用相同的 HTTP 契约、业务负载和测量程序，对比 Elixir、Rust、Go 三个语言生态的代表性 HTTP 技术栈。它关注完整请求处理，而不是只测路由器或函数调用。
-
-首版代表栈：
+这个项目用相同的 HTTP 契约、业务负载和测量程序，对比 Elixir、Rust、Go、Kotlin 的代表性 HTTP 技术栈，测量完整请求处理。
 
 | 生态 | 技术栈 | 基线版本 |
 |------|--------|----------|
 | Go | `net/http` | Go 1.26.5 |
 | Rust | Axum + Tokio | Rust 1.97.1、Axum 0.8.9、Tokio 1.53.1 |
 | Elixir | Plug + Bandit | Elixir 1.20.1、OTP 29、Plug 1.20.3、Bandit 1.12.4 |
+| Kotlin | Javalin + Jetty | Kotlin 2.5.0、Temurin 25.0.4.1、Javalin 7.3.0 |
 
 这里的“代表”是项目为了建立可解释基线而做出的选择，不表示这些栈是各自生态中最快或唯一正确的方案。
 
@@ -29,7 +28,7 @@ GET /bench   -> 200, "hello world\n"
 | `wait-10ms` | 非阻塞等待 10ms | 模拟数据库、缓存或下游服务等待 |
 | `hash-1000` | 链式执行 1000 次 SHA-256 | 模拟 CPU 密集型计算 |
 
-Hash 场景从 UTF-8 字节串 `hello world` 开始，每轮执行 `state = SHA256(state)`。三套服务都用标准 SHA-256 测试向量验证实现。
+Hash 场景从 UTF-8 字节串 `hello world` 开始，每轮执行 `state = SHA256(state)`。四套服务都用 SHA-256 测试向量验证实现。
 
 ## 正式环境
 
@@ -38,7 +37,7 @@ Hash 场景从 UTF-8 字节串 `hello world` 开始，每轮执行 `state = SHA2
 - Docker Engine 或 Docker Desktop 的 Linux daemon
 - Python 3.10 或更新版本
 - 至少 4 个可供 Docker 使用的逻辑 CPU
-- 足够空间构建三套服务镜像
+- 足够空间构建四套服务镜像
 
 默认配置把服务固定到 CPU `0-1`，把压测器固定到 CPU `2-3`，避免两者直接争抢同一组 CPU。每个服务容器限制为 2 GiB 内存且禁用额外 swap。
 
@@ -62,11 +61,11 @@ make smoke
 make benchmark
 ```
 
-`build` 会构建三个服务镜像并拉取固定为 1.15.0 的官方 `oha` 镜像。每个服务镜像在构建过程中运行自己的测试。
+`build` 会构建四个服务镜像并拉取固定为 1.15.0 的官方 `oha` 镜像。每个服务镜像在构建过程中运行自己的测试。
 
-`smoke` 会依次启动三套服务的全部场景，验证状态码、Content-Type、响应体和 404 行为。
+`smoke` 会依次启动四套服务的全部场景，验证状态码、Content-Type、响应体和 404 行为。
 
-`run` 默认执行 3 个服务 × 3 个场景 × 3 轮。每轮包含 5 秒预热和 30 秒测量，纯测量时间约 16 分钟，构建和服务切换会增加额外时间。
+`run` 默认执行 4 个服务 × 3 个场景 × 3 轮。每轮包含 5 秒预热和 30 秒测量，预热与测量合计约 21 分钟。
 
 只有 2 个逻辑 CPU 时，可以先用快速配置验证完整链路：
 
@@ -76,13 +75,36 @@ python3 -m bench.runner --config bench/quick-config.json run
 
 快速配置将服务固定到 CPU `0`、压测器固定到 CPU `1`，每个组合只测 3 秒且只重复一次。它还让压测器共享服务容器的网络命名空间，以兼容无法转发 Docker bridge 流量的嵌套容器环境。该配置适合验证构建、契约、采样和结果生成，但不包含 bridge 网络开销，不能作为正式性能排名。
 
+## 正式压测结果（2026-12-09）
+
+在 Apple Silicon 的 OrbStack Linux ARM64 环境中使用默认配置。服务和压测器分别固定 2 个逻辑 CPU，每个服务容器上限 2 GiB。256 个并发连接，每轮预热 5 秒、测量 30 秒。四套服务共跑 36 轮，请求错误率均为 0。[默认配置](bench/config.json)
+
+表中各指标取三轮中位数。CPU 为每轮平均占用的逻辑核数，平均内存和峰值内存分别取每轮 Docker stats 内存样本的均值和最大值。
+
+| 场景 | 技术栈 | 吞吐（req/s） | p99（ms） | CPU（核） | 平均内存（MiB） | 峰值内存（MiB） |
+|---|---|---:|---:|---:|---:|---:|
+| `empty` | Go | 183,283 | 6.942 | 1.30 | 12.1 | 12.6 |
+| `empty` | Rust | 406,083 | 1.634 | 1.63 | 9.0 | 9.9 |
+| `empty` | Elixir | 74,546 | 5.212 | 1.87 | 136.3 | 139.2 |
+| `empty` | Kotlin/JVM | 126,397 | 7.390 | 1.43 | 308.1 | 310.8 |
+| `wait-10ms` | Go | 19,744 | 20.397 | 0.46 | 14.7 | 15.1 |
+| `wait-10ms` | Rust | 18,854 | 19.496 | 0.37 | 10.6 | 11.4 |
+| `wait-10ms` | Elixir | 17,643 | 21.522 | 0.56 | 149.4 | 152.1 |
+| `wait-10ms` | Kotlin/JVM | 20,613 | 18.284 | 0.58 | 224.5 | 227.1 |
+| `hash-1000` | Go | 34,143 | 20.019 | 1.78 | 11.8 | 12.1 |
+| `hash-1000` | Rust | 48,862 | 8.326 | 1.86 | 8.1 | 8.3 |
+| `hash-1000` | Elixir | 9,326 | 36.524 | 1.86 | 134.2 | 135.3 |
+| `hash-1000` | Kotlin/JVM | 36,239 | 51.951 | 1.71 | 224.6 | 224.9 |
+
+Kotlin/JVM 在 `wait-10ms` 的吞吐和 p99 领先。在 `hash-1000`，Kotlin/JVM 的吞吐比 Go 高 6.1%，p99 是 Go 的 2.60 倍。三个场景的内存占用顺序一致，从低到高依次为 Rust、Go、Elixir、Kotlin/JVM。
+
 ## 快速验证样本
 
-下面是 2026-08-12 在 2 CPU 环境完成的一次链路验证。三个场景分别使用独立刻度，所有条形均从零开始；九个组合的请求错误率均为零。该图用于说明工具链已经跑通，不应作为跨机器或正式性能排名。
+下图记录 2026-12-09 的四栈链路验证。服务与压测器各用 1 个逻辑 CPU，32 个并发连接，每组测量 3 秒。12 个组合的请求错误率均为 0。
 
 ![快速验证吞吐量对比](docs/assets/quick-benchmark-throughput.svg)
 
-图表使用的完整逐轮指标保存在 [`docs/results/quick-results-20260812.csv`](docs/results/quick-results-20260812.csv)。
+图表对应的吞吐、延迟、CPU 和内存数据见 [四栈快测 CSV](docs/results/quick-results-20261209.csv)。
 
 ## 配置
 
@@ -91,6 +113,8 @@ python3 -m bench.runner --config bench/quick-config.json run
 ```bash
 python3 -m bench.runner --config bench/my-config.json run
 ```
+
+只跑 Kotlin 时，在配置的 `service_images` 里保留 `kotlin`。做四栈对比时，使用同一配置在同一台机器重跑四套服务。若要观察 JVM 稳态吞吐，可把四套服务的 `warmup_duration` 一起调长，再比较各场景的中位数。
 
 公开结果至少要保留以下配置：
 
@@ -136,7 +160,8 @@ python3 -m bench.runner summarize results/<UTC timestamp>
 | `latency_p50/p95/p99_ms` | 客户端观测到的响应时间分位数 |
 | `cpu_*_percent` | Docker 报告的服务容器 CPU；100% 约等于一个逻辑 CPU |
 | `cpu_mean_cores` | CPU 均值除以 100，便于理解实际占用核心数 |
-| `memory_*_mib` | Docker CLI 报告的 Linux 容器内存使用量换算为 MiB |
+| `memory_mean_mib` | 测量期间 Docker stats 报告的容器内存样本均值，单位 MiB |
+| `memory_peak_mib` | 测量期间 Docker stats 报告的容器内存样本最大值，单位 MiB |
 | `error_rate` | `1 - oha success_rate` |
 
 默认测试是闭环饱和负载，适合比较同一条件下的最大处理能力。闭环负载可能低估系统停顿期间的尾延迟，这属于 coordinated omission。需要评估服务等级目标时，应另做固定到达率测试，并与本项目的饱和结果分开报告。
@@ -144,9 +169,9 @@ python3 -m bench.runner summarize results/<UTC timestamp>
 ## 公平性规则
 
 1. 每轮只启动一个被测服务。
-2. 三套服务使用同一路径、响应状态、Content-Type 和响应体。
+2. 所有服务使用同一路径、响应状态、Content-Type 和响应体。
 3. 每轮先验证契约，再预热，最后开始资源采样和正式压测。
-4. 三套服务使用相同容器网络、CPU 数量、内存限制、并发数和持续时间。
+4. 所有服务使用相同容器网络、CPU 数量、内存限制、并发数和持续时间。
 5. 单轮失败或缺少资源样本时，Runner 终止正式运行，不用零值补齐。
 6. 汇总默认使用三轮中位数，原始 JSON 和资源样本必须一起发布。
 
@@ -164,6 +189,7 @@ python3 -m unittest discover -s bench -p 'test_*.py'
 cd services/go && go test ./...
 cd services/rust && cargo test --locked
 cd services/elixir && mix test
+cd services/kotlin && ./gradlew test
 ```
 
 容器构建仍是正式验收入口，因为它使用项目固定的编译器和运行时版本。
@@ -174,6 +200,7 @@ cd services/elixir && mix test
 - 第一版只测 HTTP/1.1 Keep-Alive，不测 TLS、HTTP/2 或 HTTP/3。
 - Docker stats 是约一秒粒度的采样，不是逐请求性能计数器。
 - Hash 场景同时比较运行时调度、加密实现和硬件加速策略。
+- Kotlin 场景使用 HotSpot 默认 JVM 参数，结果反映 Kotlin/JVM + Javalin + Jetty 整栈。
 - Runner 固定使用 `oha:1.15.0`，并在每次运行中额外记录实际镜像摘要。
 - 不同宿主硬件上的绝对数字不能直接排名；应比较同一台机器、同一次运行中的结果。
 

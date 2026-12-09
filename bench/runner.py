@@ -21,7 +21,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CONFIG = ROOT / "bench" / "config.json"
-SERVICES = ("go", "rust", "elixir")
+SERVICES = ("go", "rust", "elixir", "kotlin")
 RESULT_COLUMNS = (
     "service",
     "scenario",
@@ -72,8 +72,9 @@ def validate_config(config: dict[str, Any]) -> None:
         raise ValueError("connections must be greater than zero")
     if config.get("repetitions", 0) < 1:
         raise ValueError("repetitions must be greater than zero")
-    if set(config.get("service_images", {})) != set(SERVICES):
-        raise ValueError(f"service_images must contain exactly: {', '.join(SERVICES)}")
+    images = config.get("service_images")
+    if not isinstance(images, dict) or not images or images.keys() - SERVICES:
+        raise ValueError(f"service_images must select at least one of: {', '.join(SERVICES)}")
     for key in ("duration", "warmup_duration", "request_timeout"):
         if not re.fullmatch(r"[1-9][0-9]*(?:ms|s|m|h)", str(config.get(key, ""))):
             raise ValueError(f"{key} must be a positive duration such as 500ms, 30s, or 2m")
@@ -138,7 +139,7 @@ def require_docker(config: dict[str, Any], *, formal: bool) -> dict[str, Any]:
 
 
 def build_images(config: dict[str, Any], *, pull_loadgen: bool = True) -> None:
-    for service in SERVICES:
+    for service, image in config["service_images"].items():
         print(f"building {service} image", flush=True)
         command(
             [
@@ -146,7 +147,7 @@ def build_images(config: dict[str, Any], *, pull_loadgen: bool = True) -> None:
                 "build",
                 "--pull",
                 "--tag",
-                config["service_images"][service],
+                image,
                 str(ROOT / "services" / service),
             ],
             capture=False,
@@ -231,10 +232,10 @@ def assert_response(url: str, expected_body: str) -> None:
     request = urllib.request.Request(url, method="GET")
     with urllib.request.urlopen(request, timeout=5) as response:
         body = response.read().decode("utf-8")
-        content_type = response.headers.get("Content-Type")
         if response.status != 200:
             raise AssertionError(f"{url} returned HTTP {response.status}")
-        if content_type != "text/plain; charset=utf-8":
+        if response.headers.get_content_type() != "text/plain" or response.headers.get_content_charset() != "utf-8":
+            content_type = response.headers.get("Content-Type")
             raise AssertionError(f"{url} returned Content-Type {content_type!r}")
         if body != expected_body:
             raise AssertionError(f"{url} returned body {body!r}")
@@ -442,7 +443,7 @@ def image_identity(image: str) -> dict[str, Any]:
 
 def environment_manifest(config: dict[str, Any], docker_info: dict[str, Any]) -> dict[str, Any]:
     images = {
-        service: image_identity(config["service_images"][service]) for service in SERVICES
+        service: image_identity(image) for service, image in config["service_images"].items()
     }
     images["loadgen"] = image_identity(config["loadgen_image"])
 
@@ -475,7 +476,7 @@ def smoke(config: dict[str, Any]) -> None:
     network = f"ecosystem-http-smoke-{time.time_ns()}"
     command(["docker", "network", "create", network])
     try:
-        for service in SERVICES:
+        for service in config["service_images"]:
             for scenario in config["scenarios"]:
                 name, base_url = start_service(service, scenario, config, network)
                 try:
@@ -505,7 +506,7 @@ def benchmark(config: dict[str, Any]) -> Path:
     command(["docker", "network", "create", network])
     try:
         for scenario in config["scenarios"]:
-            for service in SERVICES:
+            for service in config["service_images"]:
                 for repeat in range(1, config["repetitions"] + 1):
                     label = f"{service}/{scenario['name']}/{repeat}"
                     print(f"running {label}", flush=True)
@@ -577,7 +578,7 @@ def summarize(result_dir: Path) -> None:
 
 
 def parser() -> argparse.ArgumentParser:
-    root = argparse.ArgumentParser(description="Elixir/Rust/Go HTTP benchmark runner")
+    root = argparse.ArgumentParser(description="Cross-language HTTP benchmark runner")
     root.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     subcommands = root.add_subparsers(dest="command", required=True)
 

@@ -13,7 +13,8 @@
   "service_images": {
     "go": "ecosystem-http-bench/go:local",
     "rust": "ecosystem-http-bench/rust:local",
-    "elixir": "ecosystem-http-bench/elixir:local"
+    "elixir": "ecosystem-http-bench/elixir:local",
+    "kotlin": "ecosystem-http-bench/kotlin:local"
   },
   "scenarios": [
     {
