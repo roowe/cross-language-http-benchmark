@@ -1,6 +1,6 @@
-# Elixir × Rust × Go × Kotlin × Bun HTTP Benchmark
+# Elixir × Rust × Go × Kotlin × Java × Bun HTTP Benchmark
 
-这个项目用相同的 HTTP 契约、业务负载和测量程序，对比 Elixir、Rust、Go、Kotlin/JVM、TypeScript/Bun 的代表性 HTTP 技术栈，测量完整请求处理。
+这个项目用相同的 HTTP 契约、业务负载和测量程序，对比 Elixir、Rust、Go、Kotlin/JVM、Java/Spring Boot、TypeScript/Bun 的代表性 HTTP 技术栈，测量完整请求处理。
 
 | 生态 | 技术栈 | 基线版本 |
 |------|--------|----------|
@@ -8,6 +8,7 @@
 | Rust | Axum + Tokio | Rust 1.97.1、Axum 0.8.9、Tokio 1.53.1 |
 | Elixir | Plug + Bandit | Elixir 1.20.1、OTP 29、Plug 1.20.3、Bandit 1.12.4 |
 | Kotlin | Javalin + Jetty | Kotlin 2.5.0、Temurin 25.0.4.1、Javalin 7.3.0 |
+| Java | Spring Boot MVC + Tomcat | Temurin 25.0.4.1、Spring Boot 4.2.0 |
 | TypeScript | `Bun.serve` | Bun 1.4.0 |
 
 这里的“代表”是项目为了建立可解释基线而做出的选择，不表示这些栈是各自生态中最快或唯一正确的方案。
@@ -29,7 +30,7 @@ GET /bench   -> 200, "hello world\n"
 | `wait-10ms` | 非阻塞等待 10ms | 模拟数据库、缓存或下游服务等待 |
 | `hash-1000` | 链式执行 1000 次 SHA-256 | 模拟 CPU 密集型计算 |
 
-Hash 场景从 UTF-8 字节串 `hello world` 开始，每轮执行 `state = SHA256(state)`。五套服务都用 SHA-256 测试向量验证实现。
+Hash 场景从 UTF-8 字节串 `hello world` 开始，每轮执行 `state = SHA256(state)`。六套服务都用 SHA-256 测试向量验证实现。
 
 ## 正式环境
 
@@ -38,7 +39,7 @@ Hash 场景从 UTF-8 字节串 `hello world` 开始，每轮执行 `state = SHA2
 - Docker Engine 或 Docker Desktop 的 Linux daemon
 - Python 3.10 或更新版本
 - 至少 4 个可供 Docker 使用的逻辑 CPU
-- 足够空间构建五套服务镜像
+- 足够空间构建六套服务镜像
 
 默认配置把服务固定到 CPU `0-1`，把压测器固定到 CPU `2-3`，避免两者直接争抢同一组 CPU。每个服务容器限制为 2 GiB 内存且禁用额外 swap。
 
@@ -62,11 +63,11 @@ make smoke
 make benchmark
 ```
 
-`build` 会构建五个服务镜像并拉取固定为 1.15.0 的官方 `oha` 镜像。每个服务镜像在构建过程中运行自己的测试。
+`build` 会构建六个服务镜像并拉取固定为 1.15.0 的官方 `oha` 镜像。每个服务镜像在构建过程中运行自己的测试。
 
-`smoke` 会依次启动五套服务的全部场景，验证状态码、Content-Type、响应体和 404 行为。
+`smoke` 会依次启动六套服务的全部场景，验证状态码、Content-Type、响应体和 404 行为。
 
-`run` 默认执行 5 个服务 × 3 个场景 × 3 轮。每轮包含 5 秒预热和 30 秒测量，预热与测量合计约 26 分钟。
+`run` 默认执行 6 个服务 × 3 个场景 × 3 轮。每轮包含 5 秒预热和 30 秒测量，预热与测量合计约 32 分钟。
 
 只有 2 个逻辑 CPU 时，可以先用快速配置验证完整链路：
 
@@ -196,6 +197,7 @@ cd services/go && go test ./...
 cd services/rust && cargo test --locked
 cd services/elixir && mix test
 cd services/kotlin && ./gradlew test
+cd services/java && mvn test
 cd services/bun && bun test
 ```
 
@@ -208,6 +210,7 @@ cd services/bun && bun test
 - Docker stats 是约一秒粒度的采样，不是逐请求性能计数器。
 - Hash 场景同时比较运行时调度、加密实现和硬件加速策略。
 - Kotlin 场景使用 HotSpot 默认 JVM 参数，结果反映 Kotlin/JVM + Javalin + Jetty 整栈。
+- Java 使用同版本的 Temurin 和默认 JVM 参数。测试覆盖 Spring MVC + Tomcat 整栈，`wait` 使用 Spring MVC 异步响应释放请求线程。
 - Bun 以单个 `Bun.serve` 实例运行 TypeScript 服务。
 - Runner 固定使用 `oha:1.15.0`，并在每次运行中额外记录实际镜像摘要。
 - 不同宿主硬件上的绝对数字不能直接排名；应比较同一台机器、同一次运行中的结果。

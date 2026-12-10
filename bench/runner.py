@@ -21,7 +21,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CONFIG = ROOT / "bench" / "config.json"
-SERVICES = ("go", "rust", "elixir", "kotlin", "bun")
+SERVICES = ("go", "rust", "elixir", "kotlin", "java", "bun")
 RESULT_COLUMNS = (
     "service",
     "scenario",

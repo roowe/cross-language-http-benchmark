@@ -15,6 +15,7 @@
     "rust": "ecosystem-http-bench/rust:local",
     "elixir": "ecosystem-http-bench/elixir:local",
     "kotlin": "ecosystem-http-bench/kotlin:local",
+    "java": "ecosystem-http-bench/java:local",
     "bun": "ecosystem-http-bench/bun:local"
   },
   "scenarios": [

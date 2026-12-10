@@ -9,3 +9,4 @@ services/rust/target/
 services/kotlin/.gradle/
 services/kotlin/.kotlin/
 services/kotlin/build/
+services/java/target/
